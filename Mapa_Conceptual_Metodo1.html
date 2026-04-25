@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa Conceptual — El Método I</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: #0a0908;
+  color: #d4cdc0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── HEADER ─── */
+.header {
+  text-align: center;
+  padding: 24px 16px 8px;
+}
+.header h1 {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.25em;
+  color: #c4a882;
+  margin-bottom: 4px;
+}
+.header .sub {
+  font-size: 17px;
+  font-style: italic;
+  color: #7a7265;
+  margin-bottom: 8px;
+}
+.header .hint {
+  font-size: 12px;
+  color: #4a4540;
+}
+
+/* ─── LEGEND ─── */
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  padding: 8px 16px 12px;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ─── MAIN LAYOUT ─── */
+.main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ─── MAP ─── */
+.map-area {
+  flex: 1;
+  position: relative;
+  min-height: 550px;
+  transition: flex 0.4s ease;
+  overflow: hidden;
+}
+.map-area.with-panel {
+  flex: 0 0 55%;
+}
+
+.map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.map-line {
+  transition: stroke 0.3s, stroke-width 0.3s, opacity 0.3s;
+}
+
+/* ─── NODES ─── */
+.node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  text-align: center;
+  transition: opacity 0.3s;
+  z-index: 2;
+}
+.node.dimmed { opacity: 0.18; }
+.node.highlighted { z-index: 5; }
+.node.selected { z-index: 10; }
+
+.node-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin: 0 auto 4px;
+  transition: all 0.3s;
+}
+.node.selected .node-dot {
+  width: 18px;
+  height: 18px;
+}
+.node.highlighted .node-dot {
+  box-shadow: 0 0 8px var(--act-border);
+}
+.node.selected .node-dot {
+  box-shadow: 0 0 14px var(--act-border);
+}
+
+.node-label {
+  white-space: nowrap;
+  font-size: 11px;
+  color: #6a6358;
+  line-height: 1.2;
+  text-shadow: 0 0 8px #0a0908, 0 0 16px #0a0908;
+  transition: all 0.3s;
+}
+.node.highlighted .node-label { color: #d4cdc0; }
+.node.selected .node-label { color: var(--act-text); font-weight: 600; font-size: 13px; }
+.node-label .num { font-size: 0.85em; }
+.node-label .name { font-size: 10px; display: block; }
+.node.selected .node-label .name { font-size: 12px; }
+
+/* ─── DETAIL PANEL ─── */
+.panel {
+  flex: 0 0 45%;
+  background: #12110e;
+  border-left: 1px solid #1e1c18;
+  padding: 24px;
+  overflow-y: auto;
+  animation: slideIn 0.3s ease;
+  display: none;
+}
+.panel.open { display: block; }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.panel-close {
+  float: right;
+  background: none;
+  border: 1px solid #2a2620;
+  color: #6a6358;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-family: Georgia;
+  font-size: 12px;
+  border-radius: 2px;
+}
+.panel-close:hover { border-color: #6a6358; color: #a09888; }
+
+.panel-act {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  clear: both;
+  padding-top: 4px;
+}
+
+.panel-title {
+  font-size: 22px;
+  font-weight: 400;
+  margin-bottom: 4px;
+  color: #e8e0d4;
+}
+.panel-title .num { margin-right: 8px; }
+
+.panel-page {
+  font-size: 12px;
+  color: #5a5548;
+  margin-bottom: 16px;
+}
+
+.panel-diagram {
+  background: #0a0908;
+  border: 1px solid #1e1c18;
+  padding: 20px 24px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #b0a898;
+  white-space: pre;
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.panel-desc {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #a09888;
+  margin-bottom: 24px;
+}
+
+.panel-connections {
+  border-top: 1px solid #1e1c18;
+  padding-top: 16px;
+}
+.panel-connections-label {
+  font-size: 11px;
+  color: #5a5548;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.panel-connections-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.conn-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-family: Georgia;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+.conn-btn:hover {
+  filter: brightness(1.4);
+}
+
+.panel-nav-hint {
+  margin-top: 24px;
+  font-size: 11px;
+  color: #3a3530;
+  font-style: italic;
+  text-align: center;
+}
+
+/* ─── FOOTER ─── */
+.footer {
+  text-align: center;
+  padding: 16px;
+  font-size: 11px;
+  color: #3a3530;
+  font-style: italic;
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 700px) {
+  .main { flex-direction: column; }
+  .map-area.with-panel { flex: 0 0 45%; min-height: 300px; }
+  .panel { flex: 1; border-left: none; border-top: 1px solid #1e1c18; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>MAPA CONCEPTUAL DINÁMICO</h1>
+  <div class="sub">El Método I — Los 15 diagramas como sistema</div>
+  <div class="hint">Haz clic en un nodo para explorar. Las líneas muestran conexiones conceptuales.</div>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div class="main">
+  <div class="map-area" id="mapArea">
+    <svg class="map-svg" id="linesSvg"></svg>
+    <!-- Nodes injected by JS -->
+  </div>
+  <div class="panel" id="panel">
+    <button class="panel-close" onclick="selectNode(null)">cerrar ×</button>
+    <div class="panel-act" id="panelAct"></div>
+    <div class="panel-title" id="panelTitle"></div>
+    <div class="panel-page" id="panelPage"></div>
+    <div class="panel-diagram" id="panelDiagram"></div>
+    <div class="panel-desc" id="panelDesc"></div>
+    <div class="panel-connections">
+      <div class="panel-connections-label">Conecta con</div>
+      <div class="panel-connections-list" id="panelConns"></div>
+    </div>
+    <div class="panel-nav-hint">Haz clic en los botones para navegar entre diagramas</div>
+  </div>
+</div>
+
+<div class="footer">Edgar Morin · El Método I · La Naturaleza de la Naturaleza · 15 diagramas como sistema</div>
+
+<script>
+const NODES = [
+  { id:1, num:"\u2460", title:"Bucle tetralógico", page:"p.74", act:2, x:50, y:28,
+    desc:"desorden \u2194 interacciones \u2194 orden \u2194 organizaci\u00f3n. Ning\u00fan t\u00e9rmino aislable. Complementarios, concurrentes, antagonistas.",
+    diagram:"desorden\n    \u2193\ninteracciones \u2190\u2192 orden\n    \u2193\norganizaci\u00f3n",
+    connects:[2,4,5,13,3] },
+  { id:2, num:"\u2461", title:"Torbellinos de B\u00e9nard", page:"p.59", act:2, x:28, y:15,
+    desc:"Fluctuaci\u00f3n + inestabilidad = estructura. Los flujos calor\u00edficos se transforman espont\u00e1neamente en forma organizada. Prigogine.",
+    diagram:"    \u2b21 \u2b21 \u2b21\n   \u2b21 \u2b21 \u2b21 \u2b21\n\u2191 CALOR (abajo)\ndesorden \u2192 orden",
+    connects:[1,12] },
+  { id:3, num:"\u2462", title:"Circuito epistemol\u00f3gico", page:"pp.23,30", act:1, x:78, y:10,
+    desc:"f\u00edsica \u2192 biolog\u00eda \u2192 antropo-sociolog\u00eda \u2192 (bucle). El \u00abcirculo vicioso\u00bb que ser\u00e1 nuestra rueda, nuestra ruta ser\u00e1 espiral.",
+    diagram:"f\u00edsica \u2014\u2014\u2192 biolog\u00eda \u2014\u2014\u2192 antropo-soc.\n  \u2191                                    \u2193\n  \u2190\u2190\u2190\u2190 bucle recursivo \u2190\u2190\u2190\u2190",
+    connects:[1,14] },
+  { id:4, num:"\u2463", title:"2\u00ba principio + Dispersi\u00f3n", page:"p.92", act:2, x:22, y:42,
+    desc:"El bucle no es movimiento perpetuo: hay siempre p\u00e9rdidas. Una parte de desorden no recuperado deviene dispersi\u00f3n. El circuito es irreversiblemente espiraloide.",
+    diagram:"orden \u2192 interacciones\n  \u2191              \u2193\norganizaci\u00f3n \u2190 desorden\n              \u2193\n         DISPERSI\u00d3N",
+    connects:[1,10,11] },
+  { id:5, num:"\u2464", title:"Dos universos divergentes", page:"p.87", act:2, x:15, y:60,
+    desc:"Estacionario vs. diasp\u00f3rico. Pero la complejidad demuestra: sobre todo no hay que escoger. Visi\u00f3n binocular: las dos caras del mismo Jano.",
+    diagram:"estacionario | incierto | diasp\u00f3rico\n             |\n\u00abNo hay que escoger\u00bb\nvisi\u00f3n binocular",
+    connects:[1,7] },
+  { id:6, num:"\u2465", title:"Macro-concepto trinitario", page:"p.126", act:3, x:55, y:50,
+    desc:"sistema \u2194 interrelaci\u00f3n \u2194 organizaci\u00f3n. Indisociable. La organizaci\u00f3n es el rostro interiorizado del sistema; el sistema, el exteriorizado de la organizaci\u00f3n.",
+    diagram:"      sistema\n       / \\\n      \u2195   \u2195\ninterrelaci\u00f3n \u2194 organizaci\u00f3n",
+    connects:[7,15,8,1] },
+  { id:7, num:"\u2466", title:"S \u2277 S \u2014 Todo y partes", page:"pp.135-138", act:3, x:78, y:45,
+    desc:"El todo es M\u00c1S (emergencias) Y MENOS (constre\u00f1imientos) que la suma de las partes. Todo lo que forma, transforma.",
+    diagram:"S > \u03a3 P  (emergencias)\nS < \u03a3 P  (constre\u00f1imientos)\nS \u2260 \u03a3 P  (transformaci\u00f3n)\n\n\u00abTodo lo que forma, transforma\u00bb",
+    connects:[6,5,15] },
+  { id:8, num:"\u2467", title:"Genealog\u00eda de las m\u00e1quinas", page:"p.204", act:4, x:38, y:68,
+    desc:"Sol \u2192 motores salvajes \u2192 polim\u00e1quinas vivas \u2192 megam\u00e1quina social \u2192 artefactos. La inversi\u00f3n copernicana: el artefacto es el derivado m\u00e1s pobre.",
+    diagram:"arque-m\u00e1quina (Sol)\n       \u2193\nmotores salvajes\n       \u2193\npolim\u00e1quinas vivas\n       \u2193\nmegam\u00e1quina social\n       \u2193\nm\u00e1quinas artificiales",
+    connects:[6,10,12] },
+  { id:9, num:"\u2468", title:"Apertura \u2194 Cerramiento", page:"p.242", act:4, x:72, y:72,
+    desc:"Lo que forma cierra; lo que cierra forma. La boca es brecha; la brecha es boca. La frontera es a la vez barrera y lugar de comunicaci\u00f3n.",
+    diagram:"apertura \u2014\u2014\u2014\u2014\u2192 cerramiento\n         \u2190\u2014\u2014\u2014\u2014\n\n\u00abSe abre para recerrase,\n se cierra para abrirse\u00bb",
+    connects:[10,14] },
+  { id:10, num:"\u2469", title:"Producci\u00f3n-de-s\u00ed", page:"p.244", act:4, x:50, y:82,
+    desc:"producci\u00f3n \u2192 de \u2192 s\u00ed \u2192 (bucle). El producto produce al productor. El s\u00ed emerge: cerramiento original de los seres abiertos. De bucle en bucle: la conciencia.",
+    diagram:"producci\u00f3n \u2014\u2014\u2192 de \u2014\u2014\u2192 S\u00cd\n     \u2191                    \u2193\n     \u2190\u2190\u2190 recursi\u00f3n \u2190\u2190\u2190\u2190\n\nel producto produce al productor",
+    connects:[4,9,11,14,8] },
+  { id:11, num:"\u246a", title:"Retroacciones \u00b1", page:"p.254", act:4, x:25, y:80,
+    desc:"La homeostasis multiplica el crecimiento que multiplica la homeostasis. Cada una sirve a la otra. Ni alternativa ni jerarqu\u00eda: ambig\u00fcedad.",
+    diagram:"retroacci\u00f3n negativa \u2014\u2014\u2192 retroacci\u00f3n positiva\n(regulaci\u00f3n)           \u2190\u2014\u2014  (crecimiento)",
+    connects:[4,10,12] },
+  { id:12, num:"\u246b", title:"Ciclo del agua", page:"p.192", act:4, x:12, y:75,
+    desc:"mar \u2192 nube \u2192 lluvia \u2192 fuente \u2192 r\u00edo \u2192 mar. Proceso maquinal salvaje termo-hidro-e\u00f3lico. El r\u00edo: el momento m\u00e1s productor del ciclo.",
+    diagram:"     nube\n    \u2197    \u2198\n mar      lluvia\n    \u2196    \u2199\n  r\u00edo \u2190 fuente",
+    connects:[2,8,11] },
+  { id:13, num:"\u246c", title:"Torbellino \u2192 Bucle", page:"p.262", act:2, x:35, y:35,
+    desc:"La figura primordial del Yi King. Yin y yang: complementarios, concurrentes, antagonistas. Cuando se pierde el antagonismo, el c\u00edrculo degenera en trivialidad.",
+    diagram:"\u262f \u2014\u2014\u2014\u2192 espiral\ntorbellino \u2192 bucle generativo\n\n\u00abLa p\u00e9rdida de una dimensi\u00f3n\n trae la desnaturalizaci\u00f3n\u00bb",
+    connects:[1,10] },
+  { id:14, num:"\u246d", title:"Ser \u2194 M\u00e1quina", page:"p.268", act:5, x:58, y:95,
+    desc:"Seres existenciales PORQUE m\u00e1quinas. M\u00e1quinas PORQUE seres existenciales. Invierte la metaf\u00edsica y la f\u00edsica occidentales enteras.",
+    diagram:"m\u00e1quina: producci\u00f3n \u2192 de \u2192 s\u00ed\n                =\ns\u00ed: productor \u2192 de \u2192 ser\n\nser \u2194 m\u00e1quina: dependencia mutua",
+    connects:[10,3,9] },
+  { id:15, num:"\u246e", title:"Emergencia retroactiva", page:"p.133", act:3, x:85, y:58,
+    desc:"El producto \u00faltimo retroact\u00faa transformando lo que lo produce. Conciencia, libertad, amor: eflorescencias de sistemas de sistemas. Frutos, no ra\u00edces.",
+    diagram:"infra-textura \u2014\u2014\u2014\u2014\u2192 supra-textura\n  estructura    \u2190\u2190\u2190\u2190   estructura\n              retroacci\u00f3n\n\n\u00abel fruto transforma la ra\u00edz\u00bb",
+    connects:[7,14,6] },
+];
+
+const ACT_COLORS = {
+  1: { bg:"#2a2218", border:"#8b7355", text:"#c4a882", label:"I \u00b7 La crisis" },
+  2: { bg:"#2a1a14", border:"#a0522d", text:"#d4956a", label:"II \u00b7 Cosmog\u00e9nesis" },
+  3: { bg:"#1a2418", border:"#6b8e4e", text:"#8eb86e", label:"III \u00b7 Organizaci\u00f3n" },
+  4: { bg:"#142028", border:"#4a7d8c", text:"#6ab0c4", label:"IV \u00b7 Ser-m\u00e1quina" },
+  5: { bg:"#28221a", border:"#c4a882", text:"#e8d4b8", label:"V \u00b7 Rev. ontol\u00f3gica" },
+};
+
+let selectedId = null;
+let hoveredId = null;
+
+// ─── BUILD LEGEND ───
+function buildLegend() {
+  const el = document.getElementById("legend");
+  for (const [act, c] of Object.entries(ACT_COLORS)) {
+    const item = document.createElement("div");
+    item.className = "legend-item";
+    item.style.color = c.text;
+    item.innerHTML = `<div class="legend-dot" style="background:${c.border}"></div>${c.label}`;
+    el.appendChild(item);
+  }
+}
+
+// ─── BUILD NODES ───
+function buildNodes() {
+  const map = document.getElementById("mapArea");
+  NODES.forEach(node => {
+    const act = ACT_COLORS[node.act];
+    const div = document.createElement("div");
+    div.className = "node";
+    div.id = `node-${node.id}`;
+    div.style.left = node.x + "%";
+    div.style.top = node.y + "%";
+    div.style.setProperty("--act-border", act.border);
+    div.style.setProperty("--act-text", act.text);
+    div.innerHTML = `
+      <div class="node-dot" style="background:${act.border}"></div>
+      <div class="node-label">
+        <span class="num">${node.num}</span>
+        <span class="name">${node.title}</span>
+      </div>
+    `;
+    div.addEventListener("click", () => selectNode(node.id === selectedId ? null : node.id));
+    div.addEventListener("mouseenter", () => { hoveredId = node.id; render(); });
+    div.addEventListener("mouseleave", () => { hoveredId = null; render(); });
+    map.appendChild(div);
+  });
+}
+
+// ─── DRAW LINES ───
+function drawLines() {
+  const svg = document.getElementById("linesSvg");
+  svg.innerHTML = "";
+  const seen = new Set();
+  const active = getHighlightedIds();
+  
+  NODES.forEach(node => {
+    node.connects.forEach(tid => {
+      const key = Math.min(node.id,tid)+"-"+Math.max(node.id,tid);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const target = NODES.find(n => n.id === tid);
+      if (!target) return;
+      const hl = active.includes(node.id) && active.includes(tid);
+      const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1", node.x+"%");
+      line.setAttribute("y1", node.y+"%");
+      line.setAttribute("x2", target.x+"%");
+      line.setAttribute("y2", target.y+"%");
+      line.setAttribute("stroke", hl ? "#c4a882" : "#1e1c18");
+      line.setAttribute("stroke-width", hl ? 1.5 : 0.7);
+      line.setAttribute("stroke-dasharray", hl ? "none" : "4,4");
+      line.classList.add("map-line");
+      svg.appendChild(line);
+    });
+  });
+}
+
+// ─── GET HIGHLIGHTED ───
+function getHighlightedIds() {
+  const activeId = selectedId || hoveredId;
+  if (!activeId) return [];
+  const node = NODES.find(n => n.id === activeId);
+  return [activeId, ...node.connects];
+}
+
+// ─── RENDER ───
+function render() {
+  const highlighted = getHighlightedIds();
+  const hasHighlight = highlighted.length > 0;
+  
+  NODES.forEach(node => {
+    const el = document.getElementById(`node-${node.id}`);
+    el.classList.remove("dimmed","highlighted","selected");
+    if (hasHighlight) {
+      if (node.id === selectedId) el.classList.add("selected");
+      else if (highlighted.includes(node.id)) el.classList.add("highlighted");
+      else el.classList.add("dimmed");
+    }
+  });
+  
+  drawLines();
+  
+  // Map area
+  const mapArea = document.getElementById("mapArea");
+  const panel = document.getElementById("panel");
+  if (selectedId) {
+    mapArea.classList.add("with-panel");
+    panel.classList.add("open");
+    renderPanel();
+  } else {
+    mapArea.classList.remove("with-panel");
+    panel.classList.remove("open");
+  }
+}
+
+// ─── RENDER PANEL ───
+function renderPanel() {
+  const node = NODES.find(n => n.id === selectedId);
+  if (!node) return;
+  const act = ACT_COLORS[node.act];
+  
+  document.getElementById("panelAct").style.color = act.text;
+  document.getElementById("panelAct").textContent = act.label;
+  
+  document.getElementById("panelTitle").innerHTML = 
+    `<span class="num" style="color:${act.text}">${node.num}</span> ${node.title}`;
+  
+  document.getElementById("panelPage").textContent = node.page;
+  document.getElementById("panelDiagram").textContent = node.diagram;
+  document.getElementById("panelDesc").textContent = node.desc;
+  
+  const conns = document.getElementById("panelConns");
+  conns.innerHTML = "";
+  node.connects.forEach(cid => {
+    const cn = NODES.find(n => n.id === cid);
+    const ca = ACT_COLORS[cn.act];
+    const btn = document.createElement("button");
+    btn.className = "conn-btn";
+    btn.style.background = ca.bg;
+    btn.style.border = `1px solid ${ca.border}`;
+    btn.style.color = ca.text;
+    btn.textContent = `${cn.num} ${cn.title}`;
+    btn.addEventListener("click", (e) => { e.stopPropagation(); selectNode(cid); });
+    conns.appendChild(btn);
+  });
+}
+
+// ─── SELECT ───
+function selectNode(id) {
+  selectedId = id;
+  render();
+}
+
+// ─── INIT ───
+buildLegend();
+buildNodes();
+render();
+</script>
+
+</body>
+</html>
